@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MugWarmerⅡ Controller</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      min-height: 100vh;
+      padding: 20px;
+      color: #fff;
+    }
+    
+    .container {
+      max-width: 400px;
+      margin: 0 auto;
+    }
+    
+    h1 {
+      text-align: center;
+      margin-bottom: 8px;
+      font-size: 24px;
+    }
+    
+    .subtitle {
+      text-align: center;
+      color: #888;
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+    
+    .status-card {
+      background: rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    
+    .status-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      margin-bottom: 16px;
+    }
+    
+    .status-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ff4444;
+    }
+    
+    .status-dot.connected {
+      background: #44ff44;
+      box-shadow: 0 0 10px #44ff44;
+    }
+    
+    .connect-btn {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border: none;
+      color: white;
+      padding: 14px 32px;
+      font-size: 16px;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .connect-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);
+    }
+    
+    .connect-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    
+    .connect-btn.disconnect {
+      background: linear-gradient(135deg, #ff6b6b 0%, #ee5a5a 100%);
+    }
+    
+    .section {
+      background: rgba(255,255,255,0.05);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    
+    .section-title {
+      font-size: 14px;
+      color: #888;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    
+    .preset-btn {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: white;
+      padding: 16px 12px;
+      font-size: 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .preset-btn:hover:not(:disabled) {
+      background: rgba(255,255,255,0.2);
+      border-color: rgba(255,255,255,0.4);
+    }
+    
+    .preset-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+    
+    .preset-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+    
+    .preset-btn .temp {
+      font-size: 24px;
+      font-weight: bold;
+      display: block;
+      color: #ffa500;
+    }
+    
+    .preset-btn .timer {
+      font-size: 12px;
+      color: #aaa;
+      margin-top: 4px;
+    }
+    
+    .power-off-btn {
+      width: 100%;
+      background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+      border: none;
+      color: white;
+      padding: 16px;
+      font-size: 16px;
+      font-weight: bold;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .power-off-btn:hover:not(:disabled) {
+      box-shadow: 0 4px 20px rgba(255, 65, 108, 0.4);
+    }
+    
+    .power-off-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+    
+    .log-section {
+      background: rgba(0,0,0,0.3);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 20px;
+    }
+    
+    .log-section h3 {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 8px;
+    }
+    
+    #log {
+      font-family: 'Monaco', 'Menlo', monospace;
+      font-size: 11px;
+      color: #0f0;
+      max-height: 150px;
+      overflow-y: auto;
+      line-height: 1.6;
+    }
+    
+    .log-entry {
+      padding: 2px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    
+    .log-entry.error {
+      color: #ff6b6b;
+    }
+    
+    .log-entry.success {
+      color: #44ff44;
+    }
+    
+    .note {
+      text-align: center;
+      font-size: 12px;
+      color: #666;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>☕ MugWarmerⅡ</h1>
+    <p class="subtitle">Bluetooth Controller</p>
+    
+    <div class="status-card">
+      <div class="status-indicator">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">未接続</span>
+      </div>
+      <br>
+      <button class="connect-btn" id="connectBtn" onclick="toggleConnection()">
+        接続
+      </button>
+    </div>
+    
+    <div class="section">
+      <div class="section-title">温度プリセット</div>
+      <div class="preset-grid">
+        <button class="preset-btn" onclick="sendPreset('45c_90m')" disabled>
+          <span class="temp">45℃</span>
+          <span class="timer">90分</span>
+        </button>
+        <button class="preset-btn" onclick="sendPreset('55c_90m')" disabled>
+          <span class="temp">55℃</span>
+          <span class="timer">90分</span>
+        </button>
+        <button class="preset-btn" onclick="sendPreset('65c_60m')" disabled>
+          <span class="temp">65℃</span>
+          <span class="timer">60分</span>
+        </button>
+        <button class="preset-btn" onclick="sendPreset('65c_90m')" disabled>
+          <span class="temp">65℃</span>
+          <span class="timer">90分</span>
+        </button>
+        <button class="preset-btn" onclick="sendPreset('65c_120m')" disabled>
+          <span class="temp">65℃</span>
+          <span class="timer">120分</span>
+        </button>
+        <button class="preset-btn" onclick="sendPreset('65c_nolimit')" disabled>
+          <span class="temp">65℃</span>
+          <span class="timer">制限なし</span>
+        </button>
+      </div>
+    </div>
+    
+    <div class="section">
+      <div class="section-title">電源</div>
+      <button class="power-off-btn" onclick="sendPreset('power_off')" disabled>
+        ⏻ 電源OFF
+      </button>
+    </div>
+    
+    <div class="log-section">
+      <h3>ログ</h3>
+      <div id="log"></div>
+    </div>
+    
+    <p class="note">※ Chrome/Edge でのみ動作します</p>
+  </div>
+
+  <script>
+    // BLE UUIDs
+    const SERVICE_UUID = 0xFFEE;
+    const WRITE_UUID = 0xFFE2;
+    const NOTIFY_UUID = 0xFFE1;
+    
+    // コマンド定義
+    const COMMANDS = {
+      init:        new Uint8Array([0xaa, 0x02, 0x03, 0x00, 0xcd, 0xfe]),
+      '45c_90m':   new Uint8Array([0xaa, 0x06, 0x01, 0x01, 0x2d, 0x5a, 0x01, 0x01, 0xcc, 0xfe]),
+      '55c_90m':   new Uint8Array([0xaa, 0x06, 0x01, 0x01, 0x37, 0x5a, 0x01, 0x01, 0x06, 0xfe]),
+      '65c_60m':   new Uint8Array([0xaa, 0x06, 0x01, 0x01, 0x41, 0x3c, 0x01, 0x01, 0xa3, 0xfe]),
+      '65c_90m':   new Uint8Array([0xaa, 0x06, 0x01, 0x01, 0x41, 0x5a, 0x01, 0x01, 0xe7, 0xfe]),
+      '65c_120m':  new Uint8Array([0xaa, 0x06, 0x01, 0x01, 0x41, 0x78, 0x01, 0x01, 0xdb, 0xfe]),
+      '65c_nolimit': new Uint8Array([0xaa, 0x06, 0x02, 0x01, 0x41, 0xff, 0x00, 0x00, 0x43, 0xfe]),
+      power_off:   new Uint8Array([0xaa, 0x06, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x82, 0xfe]),
+    };
+    
+    // 状態
+    let device = null;
+    let server = null;
+    let writeCharacteristic = null;
+    let notifyCharacteristic = null;
+    
+    // ログ出力
+    function log(message, type = '') {
+      const logDiv = document.getElementById('log');
+      const entry = document.createElement('div');
+      entry.className = 'log-entry ' + type;
+      const time = new Date().toLocaleTimeString('ja-JP');
+      entry.textContent = `[${time}] ${message}`;
+      logDiv.insertBefore(entry, logDiv.firstChild);
+      
+      // 最大50件
+      while (logDiv.children.length > 50) {
+        logDiv.removeChild(logDiv.lastChild);
+      }
+    }
+    
+    // UI更新
+    function updateUI(connected) {
+      const dot = document.getElementById('statusDot');
+      const text = document.getElementById('statusText');
+      const btn = document.getElementById('connectBtn');
+      const presetBtns = document.querySelectorAll('.preset-btn, .power-off-btn');
+      
+      if (connected) {
+        dot.classList.add('connected');
+        text.textContent = '接続中';
+        btn.textContent = '切断';
+        btn.classList.add('disconnect');
+        presetBtns.forEach(b => b.disabled = false);
+      } else {
+        dot.classList.remove('connected');
+        text.textContent = '未接続';
+        btn.textContent = '接続';
+        btn.classList.remove('disconnect');
+        presetBtns.forEach(b => b.disabled = true);
+      }
+    }
+    
+    // 通知ハンドラ
+    function handleNotification(event) {
+      const value = event.target.value;
+      const hex = Array.from(new Uint8Array(value.buffer))
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join(' ');
+      log(`受信: ${hex}`);
+    }
+    
+    // 接続/切断
+    async function toggleConnection() {
+      if (device && device.gatt.connected) {
+        await disconnect();
+      } else {
+        await connect();
+      }
+    }
+    
+    // 接続
+    async function connect() {
+      try {
+        log('デバイスを検索中...');
+        
+        device = await navigator.bluetooth.requestDevice({
+          filters: [{ namePrefix: 'MugWarmer' }],
+          optionalServices: [SERVICE_UUID]
+        });
+        
+        log(`発見: ${device.name}`);
+        
+        device.addEventListener('gattserverdisconnected', onDisconnected);
+        
+        log('接続中...');
+        server = await device.gatt.connect();
+        
+        log('サービス取得中...');
+        const service = await server.getPrimaryService(SERVICE_UUID);
+        
+        writeCharacteristic = await service.getCharacteristic(WRITE_UUID);
+        notifyCharacteristic = await service.getCharacteristic(NOTIFY_UUID);
+        
+        // 通知を有効化
+        await notifyCharacteristic.startNotifications();
+        notifyCharacteristic.addEventListener('characteristicvaluechanged', handleNotification);
+        
+        log('接続完了', 'success');
+        updateUI(true);
+        
+        // 初期化コマンド送信
+        await sendCommand('init');
+        
+      } catch (error) {
+        log(`エラー: ${error.message}`, 'error');
+        updateUI(false);
+      }
+    }
+    
+    // 切断
+    async function disconnect() {
+      try {
+        if (notifyCharacteristic) {
+          await notifyCharacteristic.stopNotifications();
+        }
+        if (device && device.gatt.connected) {
+          device.gatt.disconnect();
+        }
+        log('切断しました');
+      } catch (error) {
+        log(`切断エラー: ${error.message}`, 'error');
+      }
+      updateUI(false);
+    }
+    
+    // 切断イベント
+    function onDisconnected() {
+      log('接続が切断されました', 'error');
+      updateUI(false);
+    }
+    
+    // コマンド送信
+    async function sendCommand(name) {
+      if (!writeCharacteristic) {
+        log('未接続です', 'error');
+        return false;
+      }
+      
+      const cmd = COMMANDS[name];
+      if (!cmd) {
+        log(`不明なコマンド: ${name}`, 'error');
+        return false;
+      }
+      
+      try {
+        const hex = Array.from(cmd).map(b => b.toString(16).padStart(2, '0')).join('');
+        log(`送信: ${name} (${hex})`);
+        await writeCharacteristic.writeValueWithoutResponse(cmd);
+        return true;
+      } catch (error) {
+        log(`送信エラー: ${error.message}`, 'error');
+        return false;
+      }
+    }
+    
+    // プリセット送信
+    async function sendPreset(name) {
+      const btn = event.target.closest('button');
+      btn.disabled = true;
+      
+      const success = await sendCommand(name);
+      
+      if (success) {
+        log(`${name} を適用しました`, 'success');
+      }
+      
+      setTimeout(() => {
+        btn.disabled = false;
+      }, 500);
+    }
+    
+    // 初期化
+    log('MugWarmerⅡ Controller 準備完了');
+    
+    // Web Bluetooth対応チェック
+    if (!navigator.bluetooth) {
+      log('このブラウザはWeb Bluetoothに対応していません', 'error');
+      document.getElementById('connectBtn').disabled = true;
+    }
+  </script>
+</body>
+</html>
